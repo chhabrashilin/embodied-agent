@@ -374,6 +374,18 @@ interface SkillWindowData {
   active_count?: number;
 }
 
+interface DiaryWindowItem {
+  date: string;
+  preview: string;
+}
+
+interface DiaryWindowData {
+  available: boolean;
+  count: number;
+  entries: DiaryWindowItem[];
+  remaining: number;
+}
+
 // Routes backing the furniture hover windows. `room_layout` has none: it is
 // rendered from the stage document the frontend already holds.
 const FURNITURE_FEED_ROUTES: Record<string, string> = {
@@ -385,6 +397,7 @@ const FURNITURE_FEED_ROUTES: Record<string, string> = {
   skill_status: "/api/furniture/skills",
   drawing_board_image: "/api/furniture/drawing-board",
   browser_status: "/api/furniture/browser",
+  diary_memory: "/api/furniture/diary",
 };
 
 // Objects the backend refuses to remove, because the tools reachable at them
@@ -512,6 +525,7 @@ function FurnitureWindow({
   const planFeed = useFurnitureFeed<PlanWindowData>(baseUrl, provider === "plan_status" ? provider : undefined, open, 15_000);
   const skillFeed = useFurnitureFeed<SkillWindowData>(baseUrl, provider === "skill_status" ? provider : undefined, open, 15_000);
   const browserFeed = useFurnitureFeed<BrowserWindowData>(baseUrl, provider === "browser_status" ? provider : undefined, open, 15_000);
+  const diaryFeed = useFurnitureFeed<DiaryWindowData>(baseUrl, provider === "diary_memory" ? provider : undefined, open, 20_000);
   const { stage } = useDynamicStage();
   const [decidingId, setDecidingId] = useState<string | null>(null);
   const [decisionError, setDecisionError] = useState<string | null>(null);
@@ -847,6 +861,35 @@ function FurnitureWindow({
                 </Text>
               )}
             </Box>
+          )}
+        </Box>
+      )}
+      {provider === "diary_memory" && (
+        <Box mt="12px" aria-live="polite">
+          {diaryFeed.failed || diaryFeed.data?.available === false ? (
+            <Text fontSize="sm" color={statusColor.warningFg}>Diary memories are unavailable.</Text>
+          ) : !diaryFeed.data ? (
+            <Spinner size="sm" aria-label="Loading diary memories" />
+          ) : diaryFeed.data.entries.length === 0 ? (
+            <Text fontSize="sm" color={text.tertiary}>No daily memories yet.</Text>
+          ) : (
+            <>
+              {diaryFeed.data.entries.map((entry) => (
+                <Box key={entry.date} py="8px" borderBottom="1px solid" borderColor={border.subtle}>
+                  <Text fontSize="xs" color={accent[200]} fontWeight="700">
+                    {entry.date}
+                  </Text>
+                  <Text mt="3px" fontSize="xs" color={text.secondary} whiteSpace="pre-wrap" overflowWrap="anywhere">
+                    {entry.preview}
+                  </Text>
+                </Box>
+              ))}
+              {diaryFeed.data.remaining > 0 && (
+                <Text fontSize="xs" color={text.tertiary} mt="8px">
+                  +{diaryFeed.data.remaining} more memory day(s)
+                </Text>
+              )}
+            </>
           )}
         </Box>
       )}

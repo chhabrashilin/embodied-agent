@@ -46,6 +46,7 @@ UI_WINDOW_PROVIDERS = (
     "skill_status",
     "drawing_board_image",
     "browser_status",
+    "diary_memory",
 )
 
 # Avatar postures. Anything else is rejected, and walking clears the pose, so a
@@ -580,6 +581,30 @@ def get_default_stage(conf_uid: str | None = None) -> dict[str, Any]:
                     "borderRadius": 3,
                     "fontSize": 11,
                     "fontWeight": "800",
+                },
+            },
+            {
+                "id": "diary",
+                "type": "panel",
+                "label": "diary",
+                "x": 700,
+                "y": 420,
+                "width": 104,
+                "height": 112,
+                "zIndex": 2,
+                "text": "diary",
+                "uiWindow": {
+                    "title": "Diary",
+                    "body": "Recent daily memories from the agent workspace.",
+                    "provider": "diary_memory",
+                },
+                "style": {
+                    "background": "rgba(120, 53, 15, 0.9)",
+                    "borderColor": "rgba(253, 186, 116, 0.9)",
+                    "color": "#ffffff",
+                    "borderRadius": 8,
+                    "fontSize": 14,
+                    "fontWeight": "700",
                 },
             },
             {

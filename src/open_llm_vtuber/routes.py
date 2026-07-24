@@ -27,6 +27,7 @@ from loguru import logger
 from .bridge_auth import BRIDGE_TOKEN_HEADER, verify_bridge_token
 from .browser_session import browser_image_bytes, browser_snapshot
 from .furniture_state import (
+    diary_snapshot,
     drawing_board_image_path,
     drawing_board_snapshot,
     bookshelf_snapshot,
@@ -344,6 +345,10 @@ def init_furniture_routes() -> APIRouter:
     @router.get("/timers")
     async def timer_window():
         return JSONResponse(await run_in_threadpool(timer_snapshot))
+
+    @router.get("/diary")
+    async def diary_window():
+        return JSONResponse(await run_in_threadpool(diary_snapshot))
 
     @router.get("/bookshelf")
     async def bookshelf_window():
