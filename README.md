@@ -188,3 +188,18 @@ npm run build:web
   stage pending Quest 3 hardware acceptance. The Meta Quest 3 MVP is implemented according to
   [VR Mode](doc/VR_MODE.md), building on the renderer seam described by
   [the world model](doc/WORLD_MODEL.md).
+
+## Credits
+
+Embodied Agent was built by:
+
+- [Henrymei2](https://github.com/Henrymei2)
+- [MihirN4](https://github.com/MihirN4)
+- Heet Joshi ([heetj0511](https://github.com/heetj0511))
+- Shilin Chhabra ([chhabrashilin](https://github.com/chhabrashilin))
+
+This repository carries the full commit history of the original
+[Henrymei2/embodied-agent](https://github.com/Henrymei2/embodied-agent).
+It builds on [Open-LLM-VTuber](https://github.com/Open-LLM-VTuber/Open-LLM-VTuber)
+(MIT License, © 2025 Yi-Ting Chiu); the Live2D sample models are covered by
+[LICENSE-Live2D.md](LICENSE-Live2D.md).
