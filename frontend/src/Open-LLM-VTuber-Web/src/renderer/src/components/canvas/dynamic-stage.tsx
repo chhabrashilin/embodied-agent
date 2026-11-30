@@ -381,6 +381,7 @@ interface DiaryWindowItem {
 
 interface DiaryWindowData {
   available: boolean;
+  message?: string;
   count: number;
   entries: DiaryWindowItem[];
   remaining: number;
@@ -867,7 +868,9 @@ function FurnitureWindow({
       {provider === "diary_memory" && (
         <Box mt="12px" aria-live="polite">
           {diaryFeed.failed || diaryFeed.data?.available === false ? (
-            <Text fontSize="sm" color={statusColor.warningFg}>Diary memories are unavailable.</Text>
+            <Text fontSize="sm" color={statusColor.warningFg}>
+              {diaryFeed.data?.message || "Diary memories are unavailable."}
+            </Text>
           ) : !diaryFeed.data ? (
             <Spinner size="sm" aria-label="Loading diary memories" />
           ) : diaryFeed.data.entries.length === 0 ? (

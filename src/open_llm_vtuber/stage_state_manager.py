@@ -24,7 +24,7 @@ from .world_model import (
 # than a place to put prose.
 LABEL_LIMIT = 80
 
-STAGE_VERSION = 9
+STAGE_VERSION = 10
 STAGE_BASE_DIR = "stage_state"
 # Bumping this rebuilds every stored room from the defaults. v4 ships the
 # full-HD room shell while retaining v3's collision-safe furniture layout.
@@ -587,12 +587,20 @@ def get_default_stage(conf_uid: str | None = None) -> dict[str, Any]:
                 "id": "diary",
                 "type": "panel",
                 "label": "diary",
-                "x": 700,
-                "y": 420,
-                "width": 104,
-                "height": 112,
-                "zIndex": 2,
+                # The front-right corner: clear floor that overlaps nothing and
+                # keeps more than the 150-unit ceiling from the desk and sofa.
+                "x": 914,
+                "y": 503,
+                "width": 80,
+                "height": 70,
+                "zIndex": 3,
+                "interaction": {"on_click": True},
                 "text": "diary",
+                "texture": {
+                    "src": "./stage-assets/diary.png",
+                    "fit": "contain",
+                    "alt": "diary",
+                },
                 "uiWindow": {
                     "title": "Diary",
                     "body": "Recent daily memories from the agent workspace.",
@@ -603,7 +611,7 @@ def get_default_stage(conf_uid: str | None = None) -> dict[str, Any]:
                     "borderColor": "rgba(253, 186, 116, 0.9)",
                     "color": "#ffffff",
                     "borderRadius": 8,
-                    "fontSize": 14,
+                    "fontSize": 13,
                     "fontWeight": "700",
                 },
             },
@@ -665,7 +673,7 @@ def get_default_stage(conf_uid: str | None = None) -> dict[str, Any]:
 def _canonical_node_ids() -> frozenset[str]:
     """The ids the shipped room defines, which never change during a run.
 
-    Deriving these built a whole default stage — fifteen nodes and a timestamp
+    Deriving these built a whole default stage — every node and a timestamp
     — on every `load_stage_state`, which the proximity gate calls several times
     a turn.
     """
@@ -731,7 +739,7 @@ def migrate_stage(stage: Any) -> Any:
     """
     if not isinstance(stage, dict) or stage.get("version") == STAGE_VERSION:
         return stage
-    if stage.get("version") not in {1, 2, 3, 4, 5, 6, 7, 8}:
+    if stage.get("version") not in {1, 2, 3, 4, 5, 6, 7, 8, 9}:
         return stage
 
     metadata = stage.get("metadata") if isinstance(stage.get("metadata"), dict) else {}

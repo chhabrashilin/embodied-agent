@@ -348,7 +348,10 @@ def init_furniture_routes() -> APIRouter:
 
     @router.get("/diary")
     async def diary_window():
-        return JSONResponse(await run_in_threadpool(diary_snapshot))
+        return JSONResponse(
+            await run_in_threadpool(diary_snapshot),
+            headers={"Cache-Control": "no-store"},
+        )
 
     @router.get("/bookshelf")
     async def bookshelf_window():

@@ -6,11 +6,11 @@ scheduling, and consent-aware autonomous behavior.
 
 ## Current capabilities
 
-- **Embodied room:** persistent stage v9 with an animated avatar and fifteen
+- **Embodied room:** persistent stage v10 with an animated avatar and sixteen
   pieces of furniture — window, todo list, calendar, hourglass, design board,
   drawing board, mailbox, tool rack, computer, archive shelf, bookshelf,
-  writing desk, reading chair, bed, and sofa — with validated textures and safe
-  placement/removal. Every gated object keeps its own radius and the avatar
+  writing desk, reading chair, bed, sofa, and diary — with validated textures
+  and safe placement/removal. Every gated object keeps its own radius and the avatar
   starts clear of all of them, so using any object's tools always begins with a
   walk.
 - **A room, not a picture of one:** position, reach, paths, and arrival live in
@@ -40,6 +40,9 @@ scheduling, and consent-aware autonomous behavior.
   externally); routine reversible actions run directly without a plan. Only the
   user can approve or decline a plan from the hover window — there is no tool
   that lets the agent authorize its own plan.
+- **A diary of past days:** standing at the `diary`, the agent can look back over
+  its own daily memories, and you can read the same notes from the hover window.
+  It is read-only, and closed when a study session switches memory off.
 - **Idling:** the agent can sit at the `sofa` to represent "nothing to do
   right now" without blocking messages, timers, or scheduled tasks.
 - **Skills the agent writes for itself:** at the `tool rack` it drafts a
@@ -118,7 +121,7 @@ uv run run_server.py
 The server uses one character from `conf.yaml`; alternate-character switching
 is not part of the runtime.
 Every server in `mcp_servers.json` — bash, scene, screen, calendar, scheduler,
-todo, timer, weather, library, plan, idle, skills, drive, gmail, playwright,
+todo, timer, weather, library, plan, idle, skills, diary, drive, gmail, playwright,
 time, and search — is available by default (`mcp_disabled_servers: []`); leaving this
 list empty does not widen what the agent can reach, since object-gated tools
 stay hidden until the avatar walks to the matching furniture.

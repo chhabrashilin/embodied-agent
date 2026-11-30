@@ -108,7 +108,7 @@ def test_screen_and_vr_grant_identical_capabilities_from_every_object(screen, vr
     report = capability_parity_report(screen, vr)
     assert report.differences == ()
     assert report.matches
-    assert report.compared_objects == 15
+    assert report.compared_objects == 16
 
 
 def test_no_object_hands_the_agent_another_object_s_tools(screen, vr):
@@ -135,7 +135,7 @@ def test_the_floor_plane_difference_between_renderers_is_reported_not_hidden(
     """The rooms genuinely differ in layout; the instrument says so out loud."""
     report = parity_report(screen, vr)
     assert not report.matches
-    assert report.compared_entities == 16
+    assert report.compared_entities == 17
     assert any("floor facts differ" in entry for entry in report.differences)
 
 
@@ -295,7 +295,7 @@ def test_every_object_in_the_vr_room_has_a_comfortable_approach(vr):
     results = {e.entity_id: dock_at(vr, e.entity_id) for e in targets}
     unreachable = {k: v.reason for k, v in results.items() if not v.reachable}
     assert unreachable == {}
-    assert len(results) == 15
+    assert len(results) == 16
     for entity_id, result in results.items():
         stop = result.waypoints[-1]
         target = vr.world.require(entity_id)

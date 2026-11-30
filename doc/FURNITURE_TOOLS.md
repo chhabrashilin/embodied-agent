@@ -27,6 +27,7 @@ Every skill lives at an object, alongside the `computer`, `calendar`, and `bed`.
 | `sofa` | `idle` | `sit_down`, `stand_up` | none (avatar pose) |
 | `design board` | `scene` | `describe_room`, `place_object`, `move_object`, `remove_object` | the stage document |
 | `tool rack` | `skills` | `draft_skill`, `list_skills`, `get_skill`, `revise_skill`, `retire_skill` | `<workspace>/skills/` |
+| `diary` | `diary` | `get_recent_memories`, `read_memory_day` | `<workspace>/memory/` (read only) |
 
 Gating is declared per server in `SERVER_PROXIMITY_REQUIREMENTS`
 (`src/open_llm_vtuber/mcpp/tool_manager.py`), so a new tool added to one of
@@ -135,6 +136,17 @@ agent behaves — and that is why only the user can. The file tools refuse to
 write under `skills/`, and the shell sandbox mounts it read-only, so the review
 gate is enforced rather than merely instructed. See [Skills](SKILLS.md).
 
+## Diary
+
+The diary reads back the daily memories the memory system already writes to
+`<workspace>/memory/YYYY-MM-DD.md`. Both tools only read, so nothing done here
+changes what the agent remembers. Links are never followed: the agent's shell can
+create one from inside its sandbox, while the diary reads files on the host.
+
+A `memory=off` study session removes recall, so there the diary's tools are
+withheld entirely and its window says it is closed. See
+[Study mode](STUDY_MODE.md).
+
 ## Room layout
 
 `describe_room`, `place_object`, `move_object`, and `remove_object` are bound to
@@ -145,7 +157,7 @@ because the tools reachable at them would become permanently unreachable.
 ## Hover windows
 
 `todo_list`, `hourglass`, `bookshelf`, `reading chair`, `writing desk`, `tool
-rack`, the `calendar`, and the `mailbox` declare a `uiWindow` provider, so
+rack`, `diary`, the `calendar`, and the `mailbox` declare a `uiWindow` provider, so
 pointing at the object opens a panel showing what is behind it. Those panels
 read `/api/furniture/*`, which are read-only projections apart from the plan and
 skill decisions — the agent remains the only writer of the stores themselves,

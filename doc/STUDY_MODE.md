@@ -59,7 +59,8 @@ must remove *one pillar* and leave the companion otherwise identical.
 
 Removes what makes the companion persistent: `MEMORY.md` (accumulated
 summaries), `USER.md` (learned facts about the user), and all retrieved
-passages from past days and knowledge pages.
+passages from past days and knowledge pages. The `diary` closes too: its tools
+are withheld and its window shows nothing.
 
 **Keeps** `AGENT.md` and `RULE.md`, so the character, its voice, and its rules
 are the same in every condition. Ablating those too would test whether *having

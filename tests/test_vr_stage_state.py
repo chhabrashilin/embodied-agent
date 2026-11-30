@@ -270,3 +270,43 @@ def test_too_small_custom_reach_fails_with_distance_diagnostics():
     assert "satisfies tool reach" in error
     assert "center_distance=" in error
     assert "effective_reach=10.0" in error
+
+
+def _save_room_from_before_the_diary(tmp_path) -> dict:
+    stage = get_default_vr_stage("character")
+    stage["nodes"] = [node for node in stage["nodes"] if node["id"] != "diary"]
+    stage["metadata"]["theme_revision"] = "quest-room-v3"
+    path = tmp_path / "stage_state" / "character" / VR_STAGE_FILENAME
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(stage), encoding="utf-8")
+    return stage
+
+
+def test_a_saved_vr_room_gains_the_diary_once(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    _save_room_from_before_the_diary(tmp_path)
+
+    loaded = load_vr_stage_state("character")
+    assert "diary" in {node["id"] for node in loaded["nodes"]}
+    assert validate_vr_stage(loaded) == (True, [])
+
+    # Removing it is the user's choice, and loading again must respect that.
+    loaded["nodes"] = [node for node in loaded["nodes"] if node["id"] != "diary"]
+    assert save_vr_stage_state("character", loaded)[0]
+    reloaded = load_vr_stage_state("character")
+    assert "diary" not in {node["id"] for node in reloaded["nodes"]}
+
+
+def test_a_saved_vr_room_with_its_own_diary_still_loads(tmp_path, monkeypatch):
+    """Names are unique, so the shipped diary yields to one already in the room."""
+    monkeypatch.chdir(tmp_path)
+    stage = _save_room_from_before_the_diary(tmp_path)
+    sofa = next(node for node in stage["nodes"] if node["id"] == "sofa")
+    sofa["label"] = "diary"
+    path = tmp_path / "stage_state" / "character" / VR_STAGE_FILENAME
+    path.write_text(json.dumps(stage), encoding="utf-8")
+
+    loaded = load_vr_stage_state("character")
+
+    assert "diary" not in {node["id"] for node in loaded["nodes"]}
+    assert validate_vr_stage(loaded) == (True, [])

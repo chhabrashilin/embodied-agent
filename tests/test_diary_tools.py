@@ -87,3 +87,54 @@ def test_diary_rejects_bad_inputs(diary):
     assert diary_tools.read_memory_day("2026-07-22") == (
         "Error: diary entry '2026-07-22' was not found"
     )
+
+
+def test_diary_survives_a_file_that_is_not_valid_utf8(diary):
+    diary_tools, memory_dir = diary
+    (memory_dir / "2026-07-22.md").write_bytes(b"caf\xe9 with Sam")
+
+    payload = _decode(diary_tools.get_recent_memories())
+
+    assert payload["entries"][0]["preview"].endswith("with Sam")
+
+
+def test_diary_ignores_files_that_are_not_real_days(diary):
+    diary_tools, memory_dir = diary
+    (memory_dir / "2026-13-99.md").write_text("no such day", encoding="utf-8")
+    (memory_dir / "notes.md").write_text("not a day", encoding="utf-8")
+    (memory_dir / "2026-07-21.md").mkdir()
+
+    assert _decode(diary_tools.get_recent_memories())["count"] == 0
+
+
+def test_diary_does_not_follow_a_link_out_of_the_workspace(diary, tmp_path):
+    """The sandboxed shell can make links; this process could follow them."""
+    diary_tools, memory_dir = diary
+    secret = tmp_path / "outside.txt"
+    secret.write_text("host secret", encoding="utf-8")
+    try:
+        (memory_dir / "2026-07-22.md").symlink_to(secret)
+    except OSError:
+        pytest.skip("symlinks need a privilege this account does not hold")
+
+    assert _decode(diary_tools.get_recent_memories())["count"] == 0
+    assert diary_tools.read_memory_day("2026-07-22").startswith("Error:")
+
+
+def test_diary_does_not_follow_a_memory_directory_that_resolves_elsewhere(
+    diary, tmp_path, monkeypatch
+):
+    """The same escape through the directory, testable without link privileges."""
+    diary_tools, memory_dir = diary
+    (memory_dir / "2026-07-22.md").write_text("inside", encoding="utf-8")
+    elsewhere = tmp_path / "elsewhere" / "2026-07-22.md"
+    real_resolve = type(memory_dir).resolve
+
+    def resolve(self, *args, **kwargs):
+        if self.name == "2026-07-22.md":
+            return elsewhere
+        return real_resolve(self, *args, **kwargs)
+
+    monkeypatch.setattr(type(memory_dir), "resolve", resolve)
+
+    assert _decode(diary_tools.get_recent_memories())["count"] == 0

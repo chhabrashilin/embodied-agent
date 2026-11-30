@@ -1,6 +1,6 @@
 """Persistent state behind room furniture.
 
-Four stores live here:
+Five stores live here:
 
 * the todo list shown on the `todo_list` object, in `<workspace>/todo/todos.json`
 * the scheduler task file, `<workspace>/scheduler_tasks.json`, which also holds
@@ -9,6 +9,8 @@ Four stores live here:
   the `bookshelf` and the reading sessions continued at the `reading_chair`
 * the plans drafted at the `writing_desk`, in `<workspace>/plans/plans.json`,
   which the user approves or declines from that object's hover window
+* the daily memories reviewed at the `diary`, in `<workspace>/memory/`, which
+  the memory system writes and nothing here ever does
 
 All of them are read from three places — the MCP tool subprocesses, the
 in-process scheduler loop, and the read-only routes that back the furniture
@@ -22,13 +24,14 @@ import json
 import os
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, TypeVar
 
 from filelock import FileLock, Timeout
 from loguru import logger
 
+from .study import conditions
 from .workspace import DEFAULT_WORKSPACE_DIR
 from .utils.timezone import now_local
 
@@ -336,7 +339,6 @@ def timer_remaining_seconds(task: dict[str, Any], now: datetime | None = None) -
     return max(0, int((due - now).total_seconds()))
 
 
-
 # ── Drawing Board store ───────────────────────────────────────────────────────
 
 _DRAWING_METADATA_FILE = "latest.json"
@@ -432,6 +434,7 @@ def drawing_board_snapshot() -> dict[str, Any]:
         },
     }
 
+
 # ── Hover-window snapshots ────────────────────────────────────────────────────
 
 
@@ -476,86 +479,6 @@ def timer_snapshot(limit: int = _SNAPSHOT_LIMIT) -> dict[str, Any]:
         "count": len(timers),
         "timers": timers[:limit],
         "remaining": max(0, len(timers) - limit),
-    }
-
-# ── Diary memory snapshots ────────────────────────────────────────────────────
-
-_DIARY_ENTRY_LIMIT = 30
-_DIARY_PREVIEW_CHARS = 500
-_DIARY_FULL_CHARS = 8_000
-_DIARY_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}\.md$")
-
-
-def diary_memory_dir() -> Path:
-    return workspace_root() / "memory"
-
-
-def _diary_files() -> list[Path]:
-    root = diary_memory_dir()
-    if not root.exists():
-        return []
-    return sorted(
-        (
-            path
-            for path in root.iterdir()
-            if path.is_file() and _DIARY_DATE_RE.fullmatch(path.name)
-        ),
-        key=lambda path: path.stem,
-        reverse=True,
-    )
-
-
-def _clean_diary_text(text: str, limit: int) -> str:
-    cleaned = text.strip()
-    if cleaned.startswith("# Daily Memory"):
-        cleaned = "\n".join(cleaned.splitlines()[1:]).strip()
-    if len(cleaned) > limit:
-        return cleaned[: limit - 1].rstrip() + "…"
-    return cleaned
-
-
-def diary_snapshot(limit: int = _SNAPSHOT_LIMIT) -> dict[str, Any]:
-    """Compact recent-memory view for the diary hover window."""
-    if isinstance(limit, bool) or not isinstance(limit, int):
-        limit = _SNAPSHOT_LIMIT
-    limit = max(1, min(limit, _DIARY_ENTRY_LIMIT))
-
-    entries: list[dict[str, Any]] = []
-    for path in _diary_files()[:limit]:
-        try:
-            raw = path.read_text(encoding="utf-8")
-        except OSError:
-            continue
-        preview = _clean_diary_text(raw, _DIARY_PREVIEW_CHARS)
-        if not preview:
-            preview = "(no notes yet)"
-        entries.append(
-            {
-                "date": path.stem,
-                "preview": preview,
-            }
-        )
-
-    total = len(_diary_files())
-    return {
-        "available": True,
-        "count": total,
-        "entries": entries,
-        "remaining": max(0, total - limit),
-    }
-
-
-def read_diary_entry(entry_date: str) -> dict[str, Any]:
-    """Read one daily memory file by YYYY-MM-DD date."""
-    if not isinstance(entry_date, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", entry_date):
-        raise ValueError("entry_date must use YYYY-MM-DD format")
-    path = diary_memory_dir() / f"{entry_date}.md"
-    if not path.exists():
-        raise ValueError(f"diary entry '{entry_date}' was not found")
-    raw = path.read_text(encoding="utf-8")
-    return {
-        "date": entry_date,
-        "content": _clean_diary_text(raw, _DIARY_FULL_CHARS),
     }
 
 
@@ -714,6 +637,114 @@ def plan_details() -> list[dict[str, Any]]:
         reverse=True,
     )
     return [_as_plan_detail(plan) for plan in plans]
+
+
+# ── Diary memory snapshots ────────────────────────────────────────────────────
+
+_DIARY_ENTRY_LIMIT = 30
+_DIARY_PREVIEW_CHARS = 500
+_DIARY_FULL_CHARS = 8_000
+_DIARY_FILE_RE = re.compile(r"\d{4}-\d{2}-\d{2}\.md")
+# Bookkeeping the memory system leaves in a file it has already summarized.
+_DIARY_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+
+
+def diary_memory_dir() -> Path:
+    return workspace_root() / "memory"
+
+
+def _is_diary_file(path: Path) -> bool:
+    """Whether ``path`` is a real daily memory inside the workspace.
+
+    The agent's shell can create links in the workspace from inside its sandbox,
+    while this runs on the host, so a followed link would read a file the
+    sandbox exists to keep out of reach.
+    """
+    if not _DIARY_FILE_RE.fullmatch(path.name):
+        return False
+    try:
+        date.fromisoformat(path.stem)
+        if path.is_symlink() or not path.is_file():
+            return False
+        return path.resolve().parent == workspace_root().resolve() / "memory"
+    except (OSError, ValueError):
+        return False
+
+
+def _diary_files() -> list[Path]:
+    try:
+        paths = list(diary_memory_dir().iterdir())
+    except OSError:
+        return []
+    return sorted(
+        (path for path in paths if _is_diary_file(path)),
+        key=lambda path: path.stem,
+        reverse=True,
+    )
+
+
+def _clean_diary_text(text: str, limit: int) -> str:
+    cleaned = _DIARY_COMMENT_RE.sub("", text).strip()
+    if cleaned.startswith("# Daily Memory"):
+        cleaned = "\n".join(cleaned.splitlines()[1:]).strip()
+    if len(cleaned) > limit:
+        return cleaned[: limit - 1].rstrip() + "…"
+    return cleaned
+
+
+def diary_snapshot(limit: int = _SNAPSHOT_LIMIT) -> dict[str, Any]:
+    """Compact recent-memory view for the diary hover window."""
+    if not conditions().memory:
+        return {
+            "available": False,
+            "message": "The diary is closed in this session.",
+            "count": 0,
+            "entries": [],
+            "remaining": 0,
+        }
+    if isinstance(limit, bool) or not isinstance(limit, int):
+        limit = _SNAPSHOT_LIMIT
+    limit = max(1, min(limit, _DIARY_ENTRY_LIMIT))
+
+    files = _diary_files()
+    entries: list[dict[str, Any]] = []
+    for path in files[:limit]:
+        try:
+            raw = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        entries.append(
+            {
+                "date": path.stem,
+                "preview": _clean_diary_text(raw, _DIARY_PREVIEW_CHARS)
+                or "(no notes yet)",
+            }
+        )
+
+    return {
+        "available": True,
+        "count": len(files),
+        "entries": entries,
+        "remaining": max(0, len(files) - limit),
+    }
+
+
+def read_diary_entry(entry_date: str) -> dict[str, Any]:
+    """Read one daily memory file by YYYY-MM-DD date."""
+    if not conditions().memory:
+        raise ValueError("the diary is closed in this session")
+    if not isinstance(entry_date, str) or not re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}", entry_date
+    ):
+        raise ValueError("entry_date must use YYYY-MM-DD format")
+    path = diary_memory_dir() / f"{entry_date}.md"
+    if not _is_diary_file(path):
+        raise ValueError(f"diary entry '{entry_date}' was not found")
+    raw = path.read_text(encoding="utf-8", errors="replace")
+    return {
+        "date": entry_date,
+        "content": _clean_diary_text(raw, _DIARY_FULL_CHARS),
+    }
 
 
 def scheduler_events_snapshot() -> dict[str, Any]:

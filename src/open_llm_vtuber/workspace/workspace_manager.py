@@ -137,6 +137,7 @@ Examples:
 - Changing the room (`place_object`, `move_object`, `remove_object`, `describe_room`)
   is only available when the agent is close to the design board.
 - Writing or revising a skill is only available when the agent is close to the tool rack.
+- Reviewing past daily memories is only available when the agent is close to the diary.
 
 If a user asks for a calendar task and the agent is not near the calendar:
 1. Use `list_objects` or `get_object_position` to find the calendar.

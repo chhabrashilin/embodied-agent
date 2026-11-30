@@ -56,7 +56,9 @@ def get_recent_memories(limit: int = 5) -> str:
         limit: Maximum number of daily memory files to return, 1 to 30.
     """
     try:
-        return json.dumps(diary_snapshot(limit=_validate_limit(limit)), ensure_ascii=False)
+        return json.dumps(
+            diary_snapshot(limit=_validate_limit(limit)), ensure_ascii=False
+        )
     except (OSError, TypeError, ValueError) as exc:
         return f"Error: {exc}"
 

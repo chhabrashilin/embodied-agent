@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from mcp_servers import plan_tools
-from src.open_llm_vtuber import furniture_state
+from src.open_llm_vtuber import furniture_state, study
 from src.open_llm_vtuber.authorization import (
     ActionTransactionJournal,
     build_action_descriptor,
@@ -256,3 +256,47 @@ def test_furniture_windows_report_an_unreadable_store_instead_of_failing(
     assert "unreadable" in shelf["message"]
     assert plans["available"] is False
     assert plans["pending"] == []
+
+
+def test_diary_window_starts_empty_and_is_never_cached(client):
+    response = client.get("/api/furniture/diary")
+
+    assert response.json() == {
+        "available": True,
+        "count": 0,
+        "entries": [],
+        "remaining": 0,
+    }
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_diary_window_shows_notes_without_the_memory_systems_bookkeeping(
+    client, tmp_path
+):
+    (tmp_path / "memory").mkdir()
+    (tmp_path / "memory" / "2026-07-22.md").write_text(
+        "# Daily Memory - 2026-07-22\n\nFixed the dishwasher.\n"
+        "<!-- promoted-to-longterm -->\n",
+        encoding="utf-8",
+    )
+
+    diary = client.get("/api/furniture/diary").json()
+
+    assert diary["entries"] == [
+        {"date": "2026-07-22", "preview": "Fixed the dishwasher."}
+    ]
+
+
+def test_diary_window_is_closed_when_memory_is_ablated(client, tmp_path, monkeypatch):
+    (tmp_path / "memory").mkdir()
+    (tmp_path / "memory" / "2026-07-22.md").write_text("A secret", encoding="utf-8")
+    monkeypatch.setenv("EMBODIED_AGENT_CONDITION", "memory=off")
+    study.reset_for_tests()
+    try:
+        diary = client.get("/api/furniture/diary").json()
+    finally:
+        monkeypatch.delenv("EMBODIED_AGENT_CONDITION")
+        study.reset_for_tests()
+
+    assert diary["available"] is False
+    assert diary["entries"] == []

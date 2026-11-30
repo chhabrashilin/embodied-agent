@@ -123,7 +123,7 @@ with a camera and the windows keep following their objects.
 The decoupling above is what had to happen first. What remains is renderer
 work rather than surgery on the rest of the system:
 
-- **A renderer and assets.** Models or billboards for fifteen objects, a room,
+- **A renderer and assets.** Models or billboards for sixteen objects, a room,
   and an avatar with the animation states the spritesheet currently covers.
 - **A loader.** Build `World` from whatever the 3D scene stores. Everything
   above the seam — the gate, the tools, the click channel, the layout
