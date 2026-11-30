@@ -288,6 +288,7 @@ both validators. Supported dynamic providers:
 | `plan_status` | `writing desk` | `/api/furniture/plans` | Pending plans with Approve and Decline buttons |
 | `room_layout` | `design board` | none | The stage document the frontend already holds |
 | `skill_status` | `tool rack` | `/api/furniture/skills` | Draft skills with Approve and Decline, and the skills in use |
+| `diary_memory` | `diary` | `/api/furniture/diary` | Recent daily memories, newest first |
 
 The `/api/furniture/*` GET routes are read-only projections of the same stores
 the agent edits through proximity-gated MCP tools. They return only what the

@@ -57,7 +57,13 @@ SERVER_PROXIMITY_REQUIREMENTS: Dict[str, str] = {
     "plan": "writing desk",
     "idle": "sofa",
     "skills": "tool rack",
+    "diary": "diary",
 }
+
+# Servers whose whole purpose is recalling past days. `memory=off` removes
+# recall from a study session, so leaving these in would be a way around it.
+# Checked here because MCP subprocesses do not inherit the study environment.
+MEMORY_RECALL_SERVERS = frozenset({"diary"})
 
 # Each object decides how close the agent must be from its own footprint (see
 # world_model.py). This is the ceiling none of them may exceed, and the
@@ -142,6 +148,15 @@ class ToolManager:
             return SERVER_PROXIMITY_REQUIREMENTS.get(tool.related_server)
         return None
 
+    def is_withheld(self, tool_name: str) -> bool:
+        """Whether the running study condition removes this tool altogether."""
+        tool = self.tools.get(tool_name)
+        return (
+            isinstance(tool, FormattedTool)
+            and tool.related_server in MEMORY_RECALL_SERVERS
+            and not conditions().memory
+        )
+
     def build_tool_access_prompt(self) -> str:
         """Summarize where currently hidden tool groups can be unlocked."""
         physical_prompt = ""
@@ -159,6 +174,8 @@ class ToolManager:
         reachable_objects = set(self.get_reachable_objects())
         hidden_groups: Dict[str, Dict[str, int]] = {}
         for tool_name, tool in self.tools.items():
+            if self.is_withheld(tool_name):
+                continue
             required_object = self.get_required_object(tool_name)
             if required_object is None or required_object in reachable_objects:
                 continue
@@ -213,6 +230,8 @@ class ToolManager:
             else:
                 tool_name = tool.get("name", "")
 
+            if self.is_withheld(tool_name):
+                continue
             required_object = self.get_required_object(tool_name)
             if required_object is None or required_object in reachable_objects:
                 filtered.append(tool)
@@ -229,8 +248,9 @@ class ToolManager:
     def authorize_tool(self, tool_name: str) -> tuple[bool, str | None]:
         """Enforce an object gate immediately before tool execution."""
         required_object = self.get_required_object(tool_name)
-        allowed = required_object is None or required_object in (
-            self.get_reachable_objects()
+        withheld = self.is_withheld(tool_name)
+        allowed = not withheld and (
+            required_object is None or required_object in self.get_reachable_objects()
         )
         # Every attempt, allowed or not: how often the room actually turned the
         # agent away is one of the things a study wants to know.
@@ -242,6 +262,8 @@ class ToolManager:
         )
         if allowed:
             return True, None
+        if withheld:
+            return False, f"Tool '{tool_name}' is not available in this session."
         return (
             False,
             f"Tool '{tool_name}' requires the agent to be near the {required_object}.",

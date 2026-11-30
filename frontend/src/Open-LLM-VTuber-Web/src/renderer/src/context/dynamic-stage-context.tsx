@@ -83,6 +83,7 @@ export const UI_WINDOW_PROVIDERS = [
   "skill_status",
   "drawing_board_image",
   "browser_status",
+  "diary_memory",
 ] as const;
 
 export type FurnitureWindowProvider = (typeof UI_WINDOW_PROVIDERS)[number];
@@ -124,7 +125,7 @@ export interface StageNodeStyle {
 }
 
 export interface DynamicStageDocument {
-  version: 9;
+  version: 10;
   canvas: {
     width: number;
     height: number;
@@ -200,7 +201,7 @@ interface DynamicStageContextValue {
 
 const ROOM_WIDTH = 960;
 const ROOM_HEIGHT = 540;
-const STAGE_VERSION = 9;
+const STAGE_VERSION = 10;
 // Keep in sync with world_model.py, which owns these.
 const UNITS_PER_METER = 100;
 const REACH_CEILING = 150;
@@ -672,6 +673,38 @@ export const createDefaultStage = (confUid?: string): DynamicStageDocument => ({
       },
     },
     {
+      id: "diary",
+      type: "panel",
+      label: "diary",
+      // The front-right corner: clear floor that overlaps nothing and keeps
+      // more than the 150-unit ceiling from the desk and sofa.
+      x: 914,
+      y: 503,
+      width: 80,
+      height: 70,
+      zIndex: 3,
+      interaction: { on_click: true },
+      text: "diary",
+      texture: {
+        src: "./stage-assets/diary.png",
+        fit: "contain",
+        alt: "diary",
+      },
+      uiWindow: {
+        title: "Diary",
+        body: "Recent daily memories from the agent workspace.",
+        provider: "diary_memory",
+      },
+      style: {
+        background: "rgba(120, 53, 15, 0.9)",
+        borderColor: "rgba(253, 186, 116, 0.9)",
+        color: "#ffffff",
+        borderRadius: 8,
+        fontSize: 13,
+        fontWeight: "700",
+      },
+    },
+    {
       id: "avatar",
       type: "avatar",
       label: "avatar",
@@ -974,7 +1007,7 @@ const migrateStageDocument = (candidate: unknown): unknown => {
   if (candidate.version === STAGE_VERSION) {
     return candidate;
   }
-  if (![1, 2, 3, 4, 5, 6, 7, 8].includes(candidate.version as number)) {
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(candidate.version as number)) {
     return candidate;
   }
 

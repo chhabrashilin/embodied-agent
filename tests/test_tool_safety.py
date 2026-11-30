@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from src.open_llm_vtuber import study
 from src.open_llm_vtuber.mcpp.tool_executor import ToolExecutor
 from src.open_llm_vtuber.mcpp.tool_manager import ToolManager
 from src.open_llm_vtuber.mcpp.types import FormattedTool
@@ -234,6 +235,62 @@ def test_skill_tools_require_the_tool_rack(monkeypatch, tmp_path):
         "draft_skill",
     ]
     assert manager.authorize_tool("draft_skill")[0] is True
+
+
+def _diary_manager() -> ToolManager:
+    return ToolManager(
+        formatted_tools_openai=[
+            _openai_tool("move_to"),
+            _openai_tool("read_memory_day"),
+        ],
+        initial_tools_dict={
+            "read_memory_day": FormattedTool(input_schema={}, related_server="diary")
+        },
+        conf_uid="character",
+    )
+
+
+def test_diary_tools_require_the_diary(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    stage = get_default_stage("character")
+    assert save_stage_state("character", stage)[0]
+    manager = _diary_manager()
+
+    assert _tool_names(manager.get_formatted_tools("OpenAI")) == ["move_to"]
+    assert manager.authorize_tool("read_memory_day")[0] is False
+    assert "`diary`" in manager.build_tool_access_prompt()
+
+    _move_avatar(stage, "diary")
+    assert save_stage_state("character", stage)[0]
+    assert _tool_names(manager.get_formatted_tools("OpenAI")) == [
+        "move_to",
+        "read_memory_day",
+    ]
+    assert manager.authorize_tool("read_memory_day")[0] is True
+
+
+def test_the_diary_is_no_way_around_a_memory_ablation(monkeypatch, tmp_path):
+    """`memory=off` removes recall, even for an agent standing at the diary."""
+    monkeypatch.chdir(tmp_path)
+    stage = get_default_stage("character")
+    assert save_stage_state("character", stage)[0]
+    manager = _diary_manager()
+    monkeypatch.setenv("EMBODIED_AGENT_CONDITION", "memory=off")
+    monkeypatch.setenv("EMBODIED_AGENT_STUDY_LOG", "off")
+    study.reset_for_tests()
+    try:
+        # Not even advertised as something to walk to.
+        assert "diary" not in manager.build_tool_access_prompt()
+
+        _move_avatar(stage, "diary")
+        assert save_stage_state("character", stage)[0]
+        assert _tool_names(manager.get_formatted_tools("OpenAI")) == ["move_to"]
+        allowed, reason = manager.authorize_tool("read_memory_day")
+        assert allowed is False
+        assert "not available in this session" in reason
+    finally:
+        monkeypatch.undo()
+        study.reset_for_tests()
 
 
 def test_tool_access_prompt_lists_only_hidden_tool_groups(monkeypatch, tmp_path):

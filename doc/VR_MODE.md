@@ -418,7 +418,7 @@ the room interior, and faces the companion. It is session-local and is not part
 of the document.
 
 The VR default is authored independently even where a coordinate resembles the
-canonical 2D room. It contains the current stage v9 furniture IDs and avatar:
+canonical 2D room. It contains the current stage v10 furniture IDs and avatar:
 
 | ID | x | y | width | depth | height | elevation | Presentation |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
@@ -436,11 +436,12 @@ canonical 2D room. It contains the current stage v9 furniture IDs and avatar:
 | `reading_chair` | 620 | 1027.5 | 120 | 105 | 100 | 50 | south wall, `reading-chair.png` |
 | `bed` | 965 | 1005 | 210 | 150 | 65 | 32.5 | south wall, `bed.png` |
 | `sofa` | 1345 | 1027.5 | 190 | 105 | 85 | 42.5 | south wall, `sofa.png` |
+| `diary` | 1520 | 1055 | 80 | 50 | 70 | 35 | south wall, `diary.png` |
 | `writing_desk` | 1695 | 1045 | 150 | 70 | 85 | 42.5 | south wall, `writing-desk.png` |
 | `avatar` | 960 | 540 | 70 | 20 | 92 | 46 | companion, `avatar.png` |
 
 Copy labels, interactions, state textures, furniture windows, spritesheet
-animations, and protected-object semantics from the canonical v9 definitions
+animations, and protected-object semantics from the canonical v10 definitions
 when authoring these constants, but do not generate them by reading a saved 2D
 stage. Assign an explicit opaque fallback color to every row. This layout keeps
 every pair of tool-gated furniture centers more than the 150 cm reach ceiling
@@ -723,7 +724,7 @@ Add pytest coverage for:
 - TLS pair validation, unreadable paths, and Uvicorn option propagation;
 - mode-aware object clicks and autonomous idle relocation.
 
-Run the existing full Python suite to catch regressions in stage v9, proximity
+Run the existing full Python suite to catch regressions in stage v10, proximity
 gating, frontend routing, study ablation, and autonomy.
 
 ### 9.2 Frontend automated tests
@@ -741,7 +742,7 @@ Extract pure helpers and cover them with the frontend test runner:
 - normal versus VR endpoint derivation and secure `wss` URL construction.
 
 Frontend lint, node/web TypeScript checks, and the production web build must
-pass. The ordinary web and Electron renderers must still load a stage v9 room.
+pass. The ordinary web and Electron renderers must still load a stage v10 room.
 
 ### 9.3 Quest 3 acceptance
 

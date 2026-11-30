@@ -43,10 +43,10 @@ including what that evidence cannot settle on its own.
 
 ### Embodiment
 
-- Persistent 960x540 stage v9 laid out in wall, back, and front bands: window,
+- Persistent 960x540 stage v10 laid out in wall, back, and front bands: window,
   todo list, calendar, hourglass, design board, drawing board, mailbox, tool
   rack, computer, archive shelf, bookshelf, writing desk, reading chair, bed,
-  and sofa.
+  sofa, and diary.
 - A renderer-agnostic world model holds position, reach, paths, and arrival, so
   tools and the spatial gate no longer read presentation data. Distances are
   world units at a declared scale, and each object derives its own reach from
@@ -200,7 +200,7 @@ Persistent stage <---- validated result ---+
 
 | Original deliverable | Status | Evidence |
 | --- | --- | --- |
-| 2D room and navigation | Complete | stage v9, world model, furniture windows, sprite transition, scene MCP, persistence, click-to-interact |
+| 2D room and navigation | Complete | stage v10, world model, furniture windows, sprite transition, scene MCP, persistence, click-to-interact |
 | Memory and personality | Complete | contextual/daily/long-term memory, hybrid keyword/embedding retrieval, evolution state |
 | Scheduler and serialized LLM work | Complete | scheduler MCP and priority queue |
 | Continuous autonomous behavior | Level 3 operational | fenced renewable cross-process ownership, durable idempotent event inbox, quotas and dead letters, content-free traces and long-horizon chain reports, plus a mandatory timer-priority unread-email path with exact-action approval and durable outcome feedback |

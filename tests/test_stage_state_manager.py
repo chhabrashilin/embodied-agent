@@ -76,6 +76,8 @@ def test_default_stage_carries_tool_furniture():
     assert nodes["writing_desk"]["uiWindow"]["provider"] == "plan_status"
     assert nodes["design_board"]["uiWindow"]["provider"] == "room_layout"
     assert nodes["tool_rack"]["uiWindow"]["provider"] == "skill_status"
+    assert nodes["diary"]["uiWindow"]["provider"] == "diary_memory"
+    assert nodes["diary"]["texture"]["src"].endswith("diary.png")
     assert "provider" not in nodes["sofa"]["uiWindow"]
     assert nodes["sofa"]["texture"]["src"].endswith("sofa.png")
     assert nodes["avatar"]["spritesheet"]["animations"]["sit_down"]["row"] == 8
@@ -371,6 +373,34 @@ def test_v8_stage_gains_a_clickable_drawing_board_without_losing_layout():
     assert nodes["drawing_board"]["interaction"] == {"on_click": True}
     assert nodes["drawing_board"]["x"] == 321
     assert validate_stage(migrated) == (True, [])
+
+
+def test_v9_stage_gains_the_diary_without_losing_layout():
+    """A room saved before the diary shipped must not stay locked out of it."""
+    stage = get_default_stage("conf-a")
+    stage["version"] = 9
+    stage["nodes"] = [node for node in stage["nodes"] if node["id"] != "diary"]
+    next(node for node in stage["nodes"] if node["id"] == "sofa")["x"] = 700
+
+    migrated = migrate_stage(stage)
+    nodes = {node["id"]: node for node in migrated["nodes"]}
+
+    assert migrated["version"] == STAGE_VERSION
+    assert nodes["diary"]["uiWindow"]["provider"] == "diary_memory"
+    assert nodes["sofa"]["x"] == 700
+    assert validate_stage(migrated) == (True, [])
+
+
+def test_the_diary_overlaps_no_other_furniture():
+    nodes = {node["id"]: node for node in get_default_stage("conf-a")["nodes"]}
+    diary = nodes["diary"]
+
+    for node_id, node in nodes.items():
+        if node_id in {"diary", "avatar"}:
+            continue
+        apart_x = abs(node["x"] - diary["x"]) >= (node["width"] + diary["width"]) / 2
+        apart_y = abs(node["y"] - diary["y"]) >= (node["height"] + diary["height"]) / 2
+        assert apart_x or apart_y, node_id
 
 
 def test_migration_keeps_a_custom_spritesheet_untouched():

@@ -322,6 +322,28 @@ def tool_rack() -> Grid:
     return grid
 
 
+def diary() -> Grid:
+    """An open book on a small stand — past days; 16x14 scaled to 80x70."""
+    grid = Grid(16, 14)
+    # Cover, then two pages with a gutter between them.
+    grid.rect(1, 1, 14, 7, PLUM)
+    grid.rect(2, 0, 6, 7, PAPER)
+    grid.rect(8, 0, 6, 7, PAPER)
+    grid.rect(7, 0, 2, 7, _hex("#d9cfb4"))
+    for y in (2, 4):
+        grid.rect(3, y, 4, 1, INK)
+        grid.rect(9, y, 4, 1, INK)
+    # A ribbon marking today.
+    grid.rect(11, 5, 1, 4, PIN)
+
+    grid.rect(0, 8, 16, 2, WOOD_TOP)
+    grid.rect(0, 9, 16, 1, WOOD_DARK)
+    grid.rect(2, 10, 2, 4, WOOD)
+    grid.rect(12, 10, 2, 4, WOOD)
+    grid.rect(4, 11, 8, 1, WOOD_DARK)
+    return grid
+
+
 FURNITURE: dict[str, tuple[Grid, int]] = {
     "bookshelf": (bookshelf(), 5),
     "reading-chair": (reading_chair(), 5),
@@ -329,6 +351,7 @@ FURNITURE: dict[str, tuple[Grid, int]] = {
     "sofa": (sofa(), 5),
     "design-board": (design_board(), 5),
     "tool-rack": (tool_rack(), 5),
+    "diary": (diary(), 5),
 }
 
 # Avatar spritesheet geometry: 4 columns of 48x64 frames, 8 directional rows.
